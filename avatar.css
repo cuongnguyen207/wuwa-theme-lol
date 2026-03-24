@@ -1,0 +1,7 @@
+.top > .icon-image.has-icon {
+	content: var(--Avatar) !important;
+}
+
+summoner-icon {
+	content: var(--Avatar) !important;
+}
