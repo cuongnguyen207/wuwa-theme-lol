@@ -1415,8 +1415,15 @@ let navbarContentList = [];
 let haveNewContent = 0;
 let cdnServer$1 = (await import(`//plugins/${getThemeName()}/config/cdnServer.js`)).default;
 const defaultData = {
-  "Wallpaper-list": ["elaina1.webm", "elaina2.jpg"],
-  "Audio-list": ["Laur - その花は世界を紡ぐ.flac", "Laur - Mellifluous.flac"],
+  "Wallpaper-list": ["Galbrena.mp4", "Hiyuki1.mp4", "Hiyuki4K.mp4", "Lupa.mp4"],
+  "Audio-list": [
+    "Eisodus - Forts.mp3",
+    "IVORY TOWER (feat. SennaRin) - SawanoHiroyuki[nZk].mp3",
+    "Ode to the Nameless Martyr - Lupa.mp3",
+    "Running For Your Life - Lupa.mp3",
+    "Spring Gale Rhapsody - POISONPOP Candy.mp3",
+    "To the New World - cattpur.mp3",
+    "Turning Around - Grabbitz.mp3"],
   "wallpaper-index": 0,
   "audio-index": 0,
   "wallpaper-volume": 0,
@@ -1428,6 +1435,17 @@ const defaultData = {
   "WallpaperAudio-timeUpdate": 3e3
 };
 setDefaultData(defaultData, false);
+const oldElainaDefaultLists = {
+  "Wallpaper-list": ["elaina1.webm", "elaina2.jpg"],
+  "Audio-list": ["Laur - その花は世界を紡ぐ.flac", "Laur - Mellifluous.flac"]
+};
+for (const [key, oldList] of Object.entries(oldElainaDefaultLists)) {
+  const savedList = ElainaData.get(key);
+  if (Array.isArray(savedList) && savedList.length === oldList.length && savedList.every((name, i) => name === oldList[i])) {
+    ElainaData.set(key, defaultData[key]);
+    log$1(`%c${key} %creset to the files shipped with this theme`, "color: #0070ff", "color: #e4c2b3");
+  }
+}
 window.setTimeout(async () => {
   const summonerID = await utils.getSummonerID();
   ElainaData.set("Summoner-ID", summonerID);
@@ -2313,7 +2331,24 @@ class WallpaperAndAudio {
           savedTime = false;
       }, { signal: audioSignal });
       audioController.toggleAudioLoop();
-      audio.addEventListener("error", () => audio.load(), { signal: audioSignal });
+      let failedSongs = 0;
+      audio.addEventListener("loadedmetadata", () => {
+        failedSongs = 0;
+      }, { signal: audioSignal });
+      audio.addEventListener("error", () => {
+        if (!audio.getAttribute("src") || ElainaData.get("Disable-Theme-Audio"))
+          return;
+        failedSongs++;
+        const total = ElainaData.get("Audio-list").length;
+        warn(`Can't load audio: ${audio.src} (${failedSongs}/${total})`);
+        if (failedSongs < total) {
+          audioController.nextSong();
+        } else {
+          audio.removeAttribute("src");
+          audio.load();
+          warn("No audio file could be loaded, audio disabled until a song is chosen");
+        }
+      }, { signal: audioSignal });
     }
   };
   loadWallpaperAndMusic() {
